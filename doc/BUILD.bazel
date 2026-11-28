@@ -3,7 +3,7 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
 [genrule(
     name = "%s_doc" % lang,
     outs = ["%s.md.new" % lang],
-    cmd = "$(location //hs-tokstyle/tools:check-%s) --markdown > $@" % lang,
+    cmd = "$(execpath //hs-tokstyle/tools:check-%s) --markdown > $@" % lang,
     tags = [
         "haskell",
         "no-cross",
@@ -20,8 +20,8 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
     srcs = ["@diffutils//:diff"],
     args = [
         "-u",
-        "$(location %s.md)" % lang,
-        "$(location %s.md.new)" % lang,
+        "$(rootpath %s.md)" % lang,
+        "$(rootpath %s.md.new)" % lang,
     ],
     data = [
         "%s.md" % lang,
