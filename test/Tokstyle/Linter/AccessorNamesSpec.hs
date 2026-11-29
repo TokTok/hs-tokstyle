@@ -40,6 +40,23 @@ spec = do
                 ])
             ]
 
+    it "accepts a deprecated accessor keeping its old name" $
+        shouldAccept'
+            [ ("tox_options.h",
+                [ "typedef struct Tox_Options Tox_Options;"
+                , "/**"
+                , " * @deprecated Use tox_options_set_savedata instead."
+                , " */"
+                , "void tox_options_set_savedata_length(Tox_Options *options, size_t savedata_length);"
+                ])
+            , ("tox_options.c",
+                [ "void tox_options_set_savedata_length(Tox_Options *options, size_t savedata_length)"
+                , "{"
+                , "    options->savedata_size = savedata_length;"
+                , "}"
+                ])
+            ]
+
     it "warns about a getter not named after the field it returns" $
         shouldWarn'
             [ ("tox_options.h", header)

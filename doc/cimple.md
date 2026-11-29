@@ -9,7 +9,8 @@ Checks that getters and setters in the public API are named after the field
 they access. E.g. `tox_options_get_proxy_host` should return
 `options->proxy_host`, not `options->internal_proxy_host`. Only functions whose
 body is just `return p->field;` or `p->field = value;` are checked. A setter of
-a field `x_callback` may also be named `..._callback_x`.
+a field `x_callback` may also be named `..._callback_x`. Deprecated functions
+keep their old names, so they aren't checked.
 
 **Reason:** this naming convention makes it clear at first glance which field
 an accessor reads or writes.
