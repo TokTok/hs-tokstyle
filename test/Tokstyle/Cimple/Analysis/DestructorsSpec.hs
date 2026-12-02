@@ -54,3 +54,29 @@ spec = describe "destructors" $ do
             , "}"
             ]
         vs `shouldBe` ["chat"]
+
+    it "counts a parameter set to an empty value after its fields are freed as destroyed" $ do
+        vs <- destroyedIn
+            [ "static const Chat empty_chat = {nullptr};"
+            , "void chat_reset(Chat *chat) {"
+            , "  free(chat->peers);"
+            , "  *chat = empty_chat;"
+            , "}"
+            , "void caller(Chat *chat) {"
+            , "  chat_reset(chat);"
+            , "}"
+            ]
+        vs `shouldBe` ["chat"]
+
+    it "does not count a parameter given another value after its fields are freed as destroyed" $ do
+        vs <- destroyedIn
+            [ "static const Chat default_chat = {nullptr, 1};"
+            , "void chat_reset(Chat *chat, const Chat *other) {"
+            , "  free(chat->peers);"
+            , "  *chat = *other;"
+            , "}"
+            , "void caller(Chat *chat, const Chat *other) {"
+            , "  chat_reset(chat, other);"
+            , "}"
+            ]
+        vs `shouldBe` []

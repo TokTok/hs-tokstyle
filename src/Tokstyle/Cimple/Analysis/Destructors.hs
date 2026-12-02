@@ -50,8 +50,24 @@ destructors tus = bottomUp callees add look (definitions tus) (Map.map (`Map.sin
     add ds f
         | Map.null ps = ds
         | otherwise   = Map.insert (fnName f) ps ds
-      where ps = destroys ds f
+      where ps = destroys empties ds f
     look ds f = Map.lookup (fnName f) ds
+    empties = emptyValues tus
+
+-- | Constants of only zeros and null pointers. Setting an object to one
+-- resets the object instead of giving it new memory.
+emptyValues :: [(FilePath, [C.Node (Lexeme Text)])] -> Set Text
+emptyValues tus = Set.fromList
+    [ name
+    | (_, nodes) <- tus, node <- nodes
+    , Fix (ConstDefn _ _ (L _ _ name) ini) <- universe node
+    , empty ini ]
+  where
+    empty e = case unFix' (strip e) of
+        InitialiserList es              -> all empty es
+        LiteralExpr C.Int (L _ _ "0")   -> True
+        LiteralExpr _ (L _ _ "nullptr") -> True
+        _                               -> False
 
 -- | Dataflow state: what every path to a node has destroyed of each
 -- parameter.
@@ -88,8 +104,8 @@ replace = \case
         | otherwise    = Just (Fields fs')
       where fs' = Set.delete f fs
 
-destroys :: Destructors -> Function -> Done
-destroys ds fn = case ends of
+destroys :: Set Text -> Destructors -> Function -> Done
+destroys empties ds fn = case ends of
     [] -> Map.empty
     _  -> List.foldl1' meet ends
   where
@@ -114,7 +130,10 @@ destroys ds fn = case ends of
             [ parts d p | c <- universe e, (d, a) <- destroyedBy ds c, Just p <- [owner a] ]
         replaced =
             [ p | Fix (AssignExpr l _ r) <- universe e
-                , isNothing (constName r), isNothing (intLit r), Just p <- [under l] ]
+                , isNothing (constName r), isNothing (intLit r), not (isEmpty r), Just p <- [under l] ]
+        isEmpty r = case unFix' (strip r) of
+            VarExpr (L _ _ v) -> Set.member v empties
+            _                 -> False
     -- Map what a callee destroys of an argument to fields of the parameter
     -- passed as that argument.
     parts d p = case (d, p) of
