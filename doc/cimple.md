@@ -1,6 +1,6 @@
 # Cimple-based linters (`check-cimple`)
 
-There are currently 44 linters implemented, out of which 19 perform global analyses.
+There are currently 44 linters implemented, out of which 20 perform global analyses.
 In the list below, the global ones are marked specially.
 
 ## `-Waccessor-names` (global)
@@ -142,13 +142,15 @@ Foo foo = {0};
 **Reason:** compound literals aren't needed in initialisations. Without them,
 the code is clearer.
 
-## `-Wconstness`
+## `-Wconstness` (global)
 
 Warns if a variable can be marked as `const`, i.e. it is only initialised and
 then never assigned again. Pointer types are exempt, i.e. `int *p = get_p();`
 is fine and doesn't need to be written as `int *const p = get_p();`, but
 `int q = get_q();`, if then `q` is never assigned again, should be written as
-`const int q = get_q();`.
+`const int q = get_q();`. Arrays are exempt too, including those of an array
+typedef like `typedef uint8_t Key[32];`, since functions they're passed to can
+write to them.
 
 **Reason:** `const` makes the no-assign local invariant clear. We exempt pointer
 types at the moment, because making that change in toxcore would be a lot of

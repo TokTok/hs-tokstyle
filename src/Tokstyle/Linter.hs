@@ -88,7 +88,6 @@ localLinters =
     , CallocArgs.descr
     , CallocType.descr
     , CompoundInit.descr
-    , Constness.descr
     , EnumDefines.descr
     , EnumNames.descr
     , FuncPrototypes.descr
@@ -114,6 +113,7 @@ globalLinters :: [GlobalLinter]
 globalLinters =
     [ AccessorNames.descr
     , Callgraph.descr
+    , Constness.descr
     , DeclaredOnce.descr
     , DanglingField.descr
     , DeclsHaveDefns.descr

@@ -10,6 +10,8 @@ import           Data.Fix                    (Fix (..), foldFix)
 import           Data.Map.Strict             (Map)
 import qualified Data.Map.Strict             as Map
 import qualified Data.Maybe                  as Maybe
+import           Data.Set                    (Set)
+import qualified Data.Set                    as Set
 import           Data.Text                   (Text)
 import qualified Data.Text                   as Text
 import           Language.Cimple             (Lexeme (..), Node, NodeF (..),
@@ -57,8 +59,15 @@ readToWrite :: Var -> Var
 readToWrite var = var{varUse = Write}
 
 
-constness :: NodeF (Lexeme Text) (Map Text Var) -> Map Text Var
-constness = \case
+-- | Get the names of the array typedefs: @Key@ for @typedef uint8_t Key[32];@.
+arrayTypedefs :: Node (Lexeme Text) -> Set Text
+arrayTypedefs = foldFix $ \case
+    Typedef _ (L _ _ name) (_:_) -> Set.singleton name
+    n                            -> Set.unions n
+
+
+constness :: Set Text -> NodeF (Lexeme Text) (Map Text Var) -> Map Text Var
+constness arrays = \case
     -- Only vardecls without array dimensions are added to the list. Arrays are
     -- considered not locally declared, so they are ignored.
     VarDecl t l@(L _ _ name) [] ->
@@ -75,6 +84,9 @@ constness = \case
     TyStd (L _ _ "va_list") -> writeDecl
     -- Ignore pointers for now.
     TyPointer{}             -> writeDecl
+    -- A variable of an array typedef is an array, so ignore it like the
+    -- arrays above. Functions can write to arrays they're passed.
+    TyUserDefined (L _ _ name) | name `Set.member` arrays -> writeDecl
 
     -- The array index isn't written to, so remove it from the list unless it
     -- was already written to elsewhere.
@@ -102,20 +114,20 @@ constness = \case
     canWrite _          = False
 
 
-findCandidatesForConst :: Node (Lexeme Text) -> [Lexeme Text]
-findCandidatesForConst =
+findCandidatesForConst :: Set Text -> Node (Lexeme Text) -> [Lexeme Text]
+findCandidatesForConst arrays =
     Maybe.mapMaybe varDecl
     . filter ((<= Read) . varUse)
     . Map.elems
-    . foldFix constness
+    . foldFix (constness arrays)
 
 
-linter :: AstActions (State [Diagnostic CimplePos]) Text
-linter = astActions
+linter :: Set Text -> AstActions (State [Diagnostic CimplePos]) Text
+linter arrays = astActions
     { doNode = \file node act ->
         case unFix node of
             FunctionDefn{} ->
-                let vars = findCandidatesForConst node in
+                let vars = findCandidatesForConst arrays node in
                 mapM_ (\var -> warnDoc file var $
                     "variable" <+> backticks (pretty (lexemeText var))
                     <+> "is never written to and can be declared `const`") vars
@@ -123,16 +135,21 @@ linter = astActions
             _ -> act
     }
 
-analyse :: (FilePath, [Node (Lexeme Text)]) -> [Diagnostic CimplePos]
-analyse = reverse . flip State.execState [] . traverseAst linter
+-- | Analyse all the files at once: an array typedef is often in a header.
+analyse :: [(FilePath, [Node (Lexeme Text)])] -> [Diagnostic CimplePos]
+analyse tus = reverse . flip State.execState [] $ traverseAst (linter arrays) tus
+  where
+    arrays = Set.unions [ arrayTypedefs n | (_, ns) <- tus, n <- ns ]
 
-descr :: ((FilePath, [Node (Lexeme Text)]) -> [Diagnostic CimplePos], (Text, Text))
+descr :: ([(FilePath, [Node (Lexeme Text)])] -> [Diagnostic CimplePos], (Text, Text))
 descr = (analyse, ("constness", Text.unlines
     [ "Warns if a variable can be marked as `const`, i.e. it is only initialised and"
     , "then never assigned again. Pointer types are exempt, i.e. `int *p = get_p();`"
     , "is fine and doesn't need to be written as `int *const p = get_p();`, but"
     , "`int q = get_q();`, if then `q` is never assigned again, should be written as"
-    , "`const int q = get_q();`."
+    , "`const int q = get_q();`. Arrays are exempt too, including those of an array"
+    , "typedef like `typedef uint8_t Key[32];`, since functions they're passed to can"
+    , "write to them."
     , ""
     , "**Reason:** `const` makes the no-assign local invariant clear. We exempt pointer"
     , "types at the moment, because making that change in toxcore would be a lot of"
