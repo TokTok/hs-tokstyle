@@ -1,6 +1,6 @@
 # C-based linters (`check-c`)
 
-There are currently 19 linters implemented.
+There are currently 20 linters implemented.
 
 ## `-Wbool-conversion`
 
@@ -52,6 +52,19 @@ Checks for disallowed casts between incompatible types.
 ## `-Wconversion`
 
 Checks for disallowed implicit conversions.
+
+## `-Winterfaces`
+
+Checks that function tables are stored with the object they take.
+
+A table of functions is a struct with only function pointers in it. If all
+calls through a table pass the same object first, the two make an interface.
+An interface is a struct with two fields for the table and the object:
+`struct Foo { const Foo_Funcs *funcs; void *self; };`. The object field has
+the same name as the first parameter of the functions.
+
+**Reason:** code can't pass a table with the wrong object. All interfaces
+look the same.
 
 ## `-Wmemcpy`
 

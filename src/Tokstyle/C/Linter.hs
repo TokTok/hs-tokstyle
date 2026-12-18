@@ -71,6 +71,7 @@ import qualified Tokstyle.C.Linter.CallbackDiscipline as CallbackDiscipline (des
 import qualified Tokstyle.C.Linter.CallbackParams     as CallbackParams (descr)
 import qualified Tokstyle.C.Linter.Cast               as Cast (descr)
 import qualified Tokstyle.C.Linter.Conversion         as Conversion (descr)
+import qualified Tokstyle.C.Linter.Interfaces         as Interfaces (descr)
 import qualified Tokstyle.C.Linter.Memcpy             as Memcpy (descr)
 import qualified Tokstyle.C.Linter.Memset             as Memset (descr)
 import qualified Tokstyle.C.Linter.Memzero            as Memzero (descr)
@@ -98,6 +99,7 @@ linters =
     , CallbackParams.descr
     , Cast.descr
     , Conversion.descr
+    , Interfaces.descr
     , Memcpy.descr
     , Memset.descr
     , Memzero.descr
