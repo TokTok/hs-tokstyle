@@ -79,6 +79,15 @@ spec = do
                 , "}"
                 ]
 
+        it "accepts functions for callback types with attributes" $ do
+            shouldAccept'
+                [ "GNU_ALLOC_SIZE(2)"
+                , "typedef void *alloc_cb(void *self, uint32_t size);"
+                , "typedef struct Funcs { alloc_cb *alloc_callback; } Funcs;"
+                , "static void *my_alloc(void *self, uint32_t size) { return self; }"
+                , "static const Funcs funcs = { my_alloc };"
+                ]
+
         it "accepts correctly typed ternary operators" $ do
             shouldAccept'
                 [ "int ternary_test(int cond) {"

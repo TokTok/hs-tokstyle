@@ -142,6 +142,8 @@ flatten n@(Fix node) = case node of
     Group es                   -> concatMap flatten es
     Commented _ e              -> flatten e
     CommentSection _ es _      -> concatMap flatten es
+    AttrPrintf _ _ e           -> flatten e
+    AttrAllocSize _ e          -> flatten e
     _                          -> [n]
 
 subnodes :: Ast -> [Ast]
