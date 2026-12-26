@@ -24,6 +24,10 @@ enum {
   SO_RCVBUF = 8,
 };
 
+enum {
+  MSG_PEEK = 2,
+};
+
 int getsockopt(int sockfd, int level, int optname, void *restrict optval,
                socklen_t *restrict optlen);
 int setsockopt(int sockfd, int level, int optname, const void *optval,

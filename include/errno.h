@@ -7,6 +7,7 @@ enum {
   EBADF = 9,
   EAGAIN = 11,
   EWOULDBLOCK = EAGAIN,
+  ENOTCONN = 107,
   EINPROGRESS = 115,
 };
 
